@@ -1,5 +1,5 @@
 """
-AirportOSM is a thin OSMnx wrapper that designed for getting ground movement instructions for airports.
+GroundController is a thin OSMnx wrapper that designed for getting ground movement instructions for airports.
 This is designed with LLMs in mind and is intended to be used as a tool for agents to call.
 
 Citation:
@@ -20,7 +20,7 @@ from .utils.missing_refs import add_missing_refs
 from .utils.turn_instructions import generate_turn_instructions
 from .utils.nearest_point import nearest_parking_position, nearest_holding_position
 
-from .errors import AirportOSMError, GraphError
+from .errors import GraphError
 
 AEROWAY_TYPE = Literal[
     "aerodrome", "runway", "taxiway", "gate", "holding_position", "parking_position"
@@ -46,15 +46,15 @@ class AerowayRef(BaseModel):
     ref: str
 
 
-class AirportOSM:
+class GroundController:
     """
-    AirportOSM is a thin OSMnx wrapper that designed for getting ground movement instructions for airports.
+    GroundController is a thin OSMnx wrapper that designed for getting ground movement instructions for airports.
 
     Args:
         icao_code: ICAO code of the airport.
 
     Usage:
-        >>> melb = AirportOSM(icao_code='YMML') # Melbourne airport
+        >>> melb = GroundController(icao_code='YMML') # Melbourne airport
         >>> orig = AerowayRef(aeroway='gate', ref='D16')
         >>> dest = AerowayRef(aeroway='runway', ref='09')
         >>> print(melb.taxi(orig, dest))
@@ -65,7 +65,7 @@ class AirportOSM:
 
     def __init__(self, icao_code: str) -> None:
         if not self._is_icao_code(icao_code.upper()):
-            raise AirportOSMError(f"Invalid ICAO code: {icao_code}")
+            raise ValueError(f"Invalid ICAO code: {icao_code}")
         self.icao_code = icao_code.upper()
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
         self._gdf: Optional[GeoDataFrame] = None
@@ -139,7 +139,9 @@ class AirportOSM:
         route = self._get_shortest_path(orig_node, dest_node, include_runway)
 
         if route is None:
-            raise GraphError(f"Empty Route between {orig} and {dest}")
+            raise GraphError(
+                f"Route between {orig} and {dest} might be impossible. Please ensure the nodes are connected via edges in the Graph."
+            )
         G = self.G if include_runway else self.G_no_runways
         route_gdf = ox.routing.route_to_gdf(G, route, weight="length")
         if turn_instructions:
@@ -160,7 +162,7 @@ class AirportOSM:
             (self.gdf.aeroway == loc.aeroway) & (self.gdf.ref.str.contains(loc.ref))
         ]
         if row.empty:
-            raise AirportOSMError(f"Node not found for location {loc}")
+            raise LookupError(f"Node not found for location {loc}")
         node = row.id.values[0]
         return node
 
@@ -171,7 +173,7 @@ class AirportOSM:
         }
         gdf = ox.features_from_place(self.icao_code, tags)
         if gdf.empty:
-            raise AirportOSMError(f"No features found for '{self.icao_code}'")
+            raise LookupError(f"No features found for '{self.icao_code}'")
 
         gdf = gdf.dropna(axis=1, how="all")  # Drop columns where all the values are NA
         gdf.reset_index(inplace=True)  # Flatten multi index
@@ -186,15 +188,12 @@ class AirportOSM:
             self.icao_code, custom_filter=custom_filter, simplify=False
         )
         if G_complex.number_of_nodes() == 0:
-            raise GraphError(f"Graph not found for place {self.icao_code}")
+            raise GraphError(f"Found Graph with 0 nodes for place {self.icao_code}")
         return ox.add_edge_bearings(G_complex)
 
     def _remove_runways(self):
         runways = list(self.gdf[self.gdf.aeroway == "runway"].ref.values)
         nodes, edges = ox.graph_to_gdfs(self.G)
-        if edges.empty:
-            raise GraphError("Graph edges are empty")
-
         edges_no_rw = edges[~edges.ref.isin(runways)]
         nodes_no_rw = nodes[nodes.index.isin(edges_no_rw.index.get_level_values("v"))]
         G_no_rw = ox.convert.graph_from_gdfs(nodes_no_rw, edges_no_rw)

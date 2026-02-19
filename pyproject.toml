@@ -1,5 +1,5 @@
 [project]
-name = "airport-osm"
+name = "ground-atc"
 version = "0.1.1"
 description = "Thin wrapper around OSMnx for generating taxi instructions for aiports"
 readme = "README.md"
@@ -22,7 +22,7 @@ dev = [
 ]
 
 [project.scripts]
-airport-osm = "airport_osm:main"
+ground-atc = "ground_atc:main"
 
 [build-system]
 requires = ["uv_build>=0.9.21,<0.10.0"]

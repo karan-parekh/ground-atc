@@ -1,19 +1,19 @@
-# Airport OSM
-Airport OSM is a tool that provides taxi instructions for aircrafts at any airport around the world. 
+# Ground ATC
+Ground ATC produces taxi instructions for aircrafts at any airport around the world.
 
 # Installation
 
-`pip install airport-osm`
+`pip install ground-atc`
 
 or
 
-`uv add airport-osm`
+`uv add ground-atc`
 
 # Usage
 
 ```python
->>>from airport_osm import AirportOSM
->>>airport = AirportOSM(icao_code="YMML")
+>>>from ground_atc import GroundController
+>>>airport = GroundController(icao_code="YMML")
 >>>instructions = airport.taxi_from_gate_to_runway(gate="13", runway="16")
 Taxi via, Golf, Sierra, Uniform, Alpha, Bravo, hold short runway 16
 ```

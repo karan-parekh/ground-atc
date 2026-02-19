@@ -27,7 +27,7 @@ def sample_graph() -> Graph:
 @pytest.fixture
 def mock_gdf(sample_gdf) -> Generator[Mock, None, None]:
     with patch(
-        "airport_osm.main.ox.features_from_place", return_value=sample_gdf
+        "ground_atc.main.ox.features_from_place", return_value=sample_gdf
     ) as mock:
         yield mock
 
@@ -35,6 +35,6 @@ def mock_gdf(sample_gdf) -> Generator[Mock, None, None]:
 @pytest.fixture
 def mock_graph(sample_graph) -> Generator[Mock, None, None]:
     with patch(
-        "airport_osm.main.ox.graph_from_place", return_value=sample_graph
+        "ground_atc.main.ox.graph_from_place", return_value=sample_graph
     ) as mock:
         yield mock
